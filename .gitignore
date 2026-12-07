@@ -1,0 +1,51 @@
+# Imagens de máquinas virtuais e ISOs
+*.iso
+*.vdi
+*.vmdk
+*.vhd
+*.vhdx
+*.ova
+*.ovf
+*.qcow2
+*.raw
+
+# Ansible
+*.retry
+.vault_pass*
+
+# Chaves privadas e segredos
+*.pem
+*.key
+id_rsa
+id_ed25519
+.env
+.env.*
+
+# Ficheiros temporários de LaTeX
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.glo
+*.gls
+*.ist
+*.lof
+*.log
+*.lot
+*.out
+*.synctex.gz
+*.toc
+*.acn
+*.acr
+*.alg
+*.glg
+
+# Sistema operativo e editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
