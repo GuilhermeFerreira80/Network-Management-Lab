@@ -1,0 +1,317 @@
+\documentclass[12pt,a4paper]{report}
+
+% Codificação e língua (Português de Portugal)
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[portuguese]{babel}
+\usepackage{geometry}
+\geometry{margin=2.5cm}
+
+% Gráficos, tabelas, código e ligações
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage[acronym,toc]{glossaries}
+\usepackage{fancyhdr}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!60!black,
+    urlcolor=blue!70!black,
+    citecolor=green!45!black
+}
+
+\lstset{
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    frame=single,
+    backgroundcolor=\color{gray!8},
+    keywordstyle=\color{blue!70!black}\bfseries,
+    commentstyle=\color{green!45!black}\itshape
+}
+
+% Glossário de Acrónimos (obrigatório segundo o enunciado)
+\makeglossaries
+\newacronym{api}{API}{Application Programming Interface}
+\newacronym{cpu}{CPU}{Central Processing Unit}
+\newacronym{deis}{DEIS}{Departamento de Engenharia Informática e Sistemas}
+\newacronym{dhcp}{DHCP}{Dynamic Host Configuration Protocol}
+\newacronym{fcaps}{FCAPS}{Fault, Configuration, Accounting, Performance, Security}
+\newacronym{gns3}{GNS3}{Graphical Network Simulator-3}
+\newacronym{http}{HTTP}{Hypertext Transfer Protocol}
+\newacronym{icmp}{ICMP}{Internet Control Message Protocol}
+\newacronym{iou}{IOU}{IOS on Unix}
+\newacronym{isec}{ISEC}{Instituto Superior de Engenharia de Coimbra}
+\newacronym{kvm}{KVM}{Kernel-based Virtual Machine}
+\newacronym{lld}{LLD}{Low-Level Discovery}
+\newacronym{lts}{LTS}{Long-Term Support}
+\newacronym{mib}{MIB}{Management Information Base}
+\newacronym{nat}{NAT}{Network Address Translation}
+\newacronym{nms}{NMS}{Network Management System}
+\newacronym{oid}{OID}{Object Identifier}
+\newacronym{qemu}{QEMU}{Quick Emulator}
+\newacronym{ram}{RAM}{Random Access Memory}
+\newacronym{snmp}{SNMP}{Simple Network Management Protocol}
+\newacronym{ssh}{SSH}{Secure Shell}
+\newacronym{svi}{SVI}{Switched Virtual Interface}
+\newacronym{ufw}{UFW}{Uncomplicated Firewall}
+\newacronym{vm}{VM}{Virtual Machine}
+\newacronym{yaml}{YAML}{YAML Ain't Markup Language}
+
+% Cabeçalhos e rodapés
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Gestão de Redes — 2026/2027}
+\fancyhead[R]{\small ISEC / DEIS}
+\fancyfoot[C]{\thepage}
+
+\begin{document}
+
+% =============================================================================
+% CAPA
+% =============================================================================
+\begin{titlepage}
+    \centering
+    \vspace*{1cm}
+    {\Large \textbf{Instituto Superior de Engenharia de Coimbra}}\\[0.3cm]
+    {\large Universidade Politécnica de Coimbra}\\[0.2cm]
+    {\normalsize Departamento de Engenharia Informática e Sistemas (DEIS)}\\[2.5cm]
+
+    {\Huge \textbf{Gestão de Redes}}\\[0.6cm]
+    {\LARGE \textbf{Trabalho Prático}}\\[0.5cm]
+    {\large Monitorização de Infraestruturas com Zabbix 7.0 LTS e Automatização com Ansible em Ambiente GNS3}\\[3cm]
+
+    \begin{tabular}{rl}
+        \textbf{Autores:} & Guilherme Ferreira \\
+                          & Gonçalo \\[0.4cm]
+        \textbf{Unidade Curricular:} & Gestão de Redes \\
+        \textbf{Ano Letivo:} & 2026/2027 \\
+        \textbf{Repositório:} & \url{https://github.com/GuilhermeFerreira80/Network-Management-Lab}
+    \end{tabular}
+
+    \vfill
+    {\large Coimbra, 2026/2027}
+\end{titlepage}
+
+% =============================================================================
+% RESUMO
+% =============================================================================
+\chapter*{Resumo}
+\addcontentsline{toc}{chapter}{Resumo}
+O presente relatório documenta o desenho, a implementação, a automatização e a validação de uma infraestrutura completa de gestão e monitorização de redes. Foi construída uma topologia virtualizada de autoria própria sobre \gls{gns3} Server (\gls{kvm}/\gls{qemu} e Cisco \gls{iou}), composta por duas sub-redes interligadas por um router de núcleo (\texttt{R1-Core}), dois switches de camada 2 (\texttt{SW1-Mgmt} e \texttt{SW2-Serv}) e três servidores Ubuntu 24.04 \gls{lts} (\texttt{nms-server}, \texttt{srv-web} e \texttt{srv-db}).
+
+Como solução principal de gestão de redes foi selecionado o \textbf{Zabbix 7.0 \gls{lts}} suportado por PostgreSQL e Nginx, explorando recolha via agente (\textit{Zabbix Agent 2}), \gls{snmp}v3 com autenticação e cifragem (\texttt{authPriv} SHA/AES) e verificações sem agente (\gls{icmp} e cenários \gls{http}). Todo o aprovisionamento dos servidores Linux foi automatizado de forma declarativa e idempotente através de playbooks \textbf{Ansible}, complementados por scripts de simulação de carga, cópias de segurança e consulta à \gls{api} JSON-RPC do Zabbix.
+
+% =============================================================================
+% ÍNDICES E GLOSSÁRIO
+% =============================================================================
+\tableofcontents
+\listoffigures
+\listoftables
+\printglossary[type=\acronymtype,title={Glossário de Acrónimos}]
+
+% =============================================================================
+% CAPÍTULO 1 — INTRODUÇÃO
+% =============================================================================
+\chapter{Introdução}
+
+\section{Enquadramento}
+A crescente complexidade das infraestruturas de redes e sistemas empresariais torna indispensável a adoção de soluções centralizadas de monitorização e gestão. A deteção precoce de anomalias, a análise contínua de desempenho e a automatização de tarefas repetitivas constituem pilares fundamentais para garantir a disponibilidade e a segurança dos serviços de rede.
+
+\section{Objetivos}
+Este trabalho prático teve como objetivos principais:
+\begin{itemize}
+    \item Projetar e configurar uma rede própria em ambiente virtualizado com encaminhamento entre sub-redes e serviços reais;
+    \item Instalar, configurar e estudar em profundidade uma ferramenta robusta de gestão de redes (\gls{nms}), compreendendo os mecanismos internos de recolha e apresentação de métricas;
+    \item Automatizar o aprovisionamento e a configuração da infraestrutura e da ferramenta de gestão recorrendo ao Ansible e a scripts auxiliares;
+    \item Avaliar criticamente a relevância, vantagens e limitações da solução adotada no contexto da gestão moderna de redes.
+\end{itemize}
+
+\section{Estrutura do Relatório}
+O documento encontra-se organizado em oito capítulos: o Capítulo 2 apresenta a fundamentação teórica e a justificação das ferramentas escolhidas; o Capítulo 3 detalha a arquitetura e configuração da rede no \gls{gns3}; o Capítulo 4 descreve o processo de instalação, configuração e funcionamento interno do Zabbix 7.0 \gls{lts}; o Capítulo 5 aborda a automatização com Ansible e scripts; o Capítulo 6 apresenta os testes realizados e resultados obtidos; o Capítulo 7 sistematiza os problemas encontrados e respetivas soluções; e o Capítulo 8 apresenta a análise crítica, relevância da ferramenta e conclusões finais.
+
+% =============================================================================
+% CAPÍTULO 2 — FUNDAMENTAÇÃO E ESCOLHA DAS FERRAMENTAS
+% =============================================================================
+\chapter{Fundamentação Teórica e Escolha das Ferramentas}
+
+\section{Modelo FCAPS na Gestão de Redes}
+A gestão de redes é tradicionalmente estruturada segundo o modelo \gls{fcaps} definido pela ISO/ITU-T, que agrupa as responsabilidades operacionais em cinco áreas funcionais: \textit{Fault} (gestão de falhas), \textit{Configuration} (gestão de configuração), \textit{Accounting} (contabilização de recursos), \textit{Performance} (gestão de desempenho) e \textit{Security} (gestão de segurança). A combinação de Zabbix com Ansible permite cobrir de forma integrada estas dimensões, associando monitorização contínua à gestão declarativa de configurações.
+
+\section{Seleção da Ferramenta de Gestão de Redes}
+A partir do levantamento de ferramentas de referência (incluindo o catálogo SLAC NMTF \cite{slac_nmtf}), foram comparadas soluções open-source maduras como Zabbix, Nagios Core e LibreNMS. A escolha recaiu sobre o \textbf{Zabbix 7.0 \gls{lts}} \cite{zabbix_docs} pelos seguintes motivos:
+\begin{itemize}
+    \item Licença totalmente open-source sem restrições temporais (\textit{trial});
+    \item Suporte nativo e unificado para \textit{Zabbix Agent 2}, \gls{snmp}v2c/v3, \gls{icmp}, cenários Web (\gls{http}) e descoberta automática (\gls{lld});
+    \item Motor avançado de \textit{triggers}, notificações em tempo real, mapas de topologia e ações de auto-remediação;
+    \item \gls{api} JSON-RPC documentada, facilitando integrações e extração automatizada de relatórios.
+\end{itemize}
+
+\section{Seleção da Ferramenta de Automatização}
+Para a automatização da instalação e configuração foi selecionado o \textbf{Ansible} \cite{ansible_docs}. Por operar sem agentes (\textit{agentless}) sobre \gls{ssh} e utilizar ficheiros declarativos em \gls{yaml}, o Ansible garante reprodutibilidade e idempotência, reduzindo erros manuais durante a replicação do ambiente.
+
+% =============================================================================
+% CAPÍTULO 3 — ARQUITETURA E CONFIGURAÇÃO DA REDE
+% =============================================================================
+\chapter{Processo de Instalação e Configuração da Rede}
+
+\section{Plataforma de Virtualização e Topologia}
+O laboratório foi implementado sobre um servidor \textbf{\gls{gns3} v2.2.61} suportado por \gls{kvm}/\gls{qemu} e imagens Cisco \gls{iou}, no projeto \texttt{TP-GR-Network-Management-Lab}. A arquitetura divide-se em duas sub-redes internas interligadas por um router Cisco de camada 3 com saída para a Internet via \gls{nat}:
+\begin{itemize}
+    \item \textbf{Sub-rede de Gestão (\texttt{10.10.10.0/24}):} aloja o servidor central de monitorização e controlo Ansible (\texttt{nms-server}) e a interface de gestão de \texttt{SW1-Mgmt};
+    \item \textbf{Sub-rede de Serviços (\texttt{10.10.20.0/24}):} aloja o servidor Web (\texttt{srv-web}), o servidor de base de dados (\texttt{srv-db}) e a interface de gestão de \texttt{SW2-Serv}.
+\end{itemize}
+
+% TODO: Inserir captura de ecrã da topologia do GNS3 em relatorio/figuras/topologia_gns3.png
+% \begin{figure}[htbp]
+%     \centering
+%     \includegraphics[width=0.95\textwidth]{figuras/topologia_gns3.png}
+%     \caption{Topologia de rede implementada no GNS3 Server.}
+%     \label{fig:topologia}
+% \end{figure}
+
+\section{Plano de Endereçamento e Especificação dos Nós}
+A Tabela~\ref{tab:enderecamento} resume o plano de endereçamento e os recursos alocados a cada elemento da rede.
+
+\begin{table}[htbp]
+\centering
+\caption{Plano de endereçamento IP e funções dos nós do laboratório.}
+\label{tab:enderecamento}
+\begin{tabular}{llll}
+\toprule
+\textbf{Nó} & \textbf{Plataforma / SO} & \textbf{Endereço IP} & \textbf{Função / Serviços} \\
+\midrule
+\texttt{R1-Core} & Cisco IOU L3 15.4.1T & \texttt{e0/0}: DHCP (NAT) & Routing, NAT overload, SNMPv3 \\
+                 &                      & \texttt{e0/1}: 10.10.10.1/24 & Gateway sub-rede Gestão \\
+                 &                      & \texttt{e0/2}: 10.10.20.1/24 & Gateway sub-rede Serviços \\
+\texttt{SW1-Mgmt} & Cisco IOU L2 Iron & \texttt{Vlan1}: 10.10.10.2/24 & Comutação L2 Gestão, SNMPv3 \\
+\texttt{SW2-Serv} & Cisco IOU L2 Iron & \texttt{Vlan1}: 10.10.20.2/24 & Comutação L2 Serviços, SNMPv3 \\
+\texttt{nms-server} & Ubuntu 24.04 LTS (2 GB) & \texttt{10.10.10.10/24} & Zabbix 7.0 LTS, PostgreSQL, Ansible \\
+\texttt{srv-web} & Ubuntu 24.04 LTS (1 GB) & \texttt{10.10.20.10/24} & Nginx, \texttt{/stub\_status}, Agent 2, SNMPv3 \\
+\texttt{srv-db} & Ubuntu 24.04 LTS (1 GB) & \texttt{10.10.20.20/24} & MariaDB, Agent 2, SNMPv3 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Configuração dos Equipamentos Cisco e VMs Linux}
+Nos dispositivos Cisco \gls{iou} foram configuradas as interfaces de encaminhamento, tradução de endereços (\gls{nat} overload sobre \texttt{Ethernet0/0}), interfaces \gls{svi} de gestão e o protocolo \gls{snmp}v3 no modo \texttt{authPriv} (autenticação SHA e cifragem AES-128) \cite{rfc3414}.
+
+Nas máquinas virtuais Ubuntu 24.04 \gls{lts}, o arranque inicial foi padronizado através de uma imagem \textit{cloud-init} (\texttt{lab-cloud-init.iso}) que cria o utilizador administrativo \texttt{labadmin}, ativa \gls{ssh} e expande automaticamente a partição raiz. Posteriormente, foram aplicados ficheiros Netplan estáticos e distribuídas chaves \gls{ssh} Ed25519 a partir de \texttt{nms-server}.
+
+% =============================================================================
+% CAPÍTULO 4 — INSTALAÇÃO, CONFIGURAÇÃO E FUNCIONAMENTO DO ZABBIX
+% =============================================================================
+\chapter{Instalação, Configuração e Funcionamento do Zabbix}
+
+\section{Arquitetura Interna do Zabbix 7.0 LTS}
+O Zabbix segue uma arquitetura modular composta por três componentes principais:
+\begin{enumerate}
+    \item \textbf{Zabbix Server:} daemon central responsável por processos de \textit{polling} (recolha ativa de dados via \gls{snmp}, agentes passivos e \gls{icmp}), \textit{trapping} (receção de dados enviados por agentes ativos), avaliação de \textit{triggers} e escalonamento de alertas;
+    \item \textbf{Base de Dados (PostgreSQL 16):} armazena todas as configurações, históricos de métricas, tendências agregadas e registos de eventos;
+    \item \textbf{Frontend Web (Nginx + PHP-FPM):} disponibiliza a interface gráfica de administração, dashboards, mapas de rede e o endpoint da \gls{api} JSON-RPC.
+\end{enumerate}
+
+\section{Modos de Monitorização Implementados}
+Para explorar as capacidades da ferramenta foram configurados três mecanismos complementares:
+\begin{itemize}
+    \item \textbf{Zabbix Agent 2 (porta 10050/TCP e 10051/TCP):} implementado em \texttt{srv-web} e \texttt{srv-db} para recolha granular de métricas de \gls{cpu}, memória, discos, processos, estado do Nginx (\texttt{/stub\_status}) e MariaDB;
+    \item \textbf{\gls{snmp}v3 \texttt{authPriv} (porta 161/UDP):} ativado nos cinco alvos (\texttt{R1-Core}, \texttt{SW1-Mgmt}, \texttt{SW2-Serv}, \texttt{srv-web} e \texttt{srv-db}), permitindo recolha segura e cifrada de \gls{oid}s de sistema e estatísticas de interfaces de rede via \gls{lld};
+    \item \textbf{Monitorização sem agente (\textit{Agentless}):} verificações \gls{icmp} Ping em todos os equipamentos e um \textit{Web Scenario} \gls{http} direcionado à página alojada em \texttt{srv-web}.
+\end{itemize}
+
+\section{Alertas, Dashboards e Auto-Remediação}
+Foram configurados dashboards com indicadores de disponibilidade, tráfego das interfaces do \texttt{R1-Core} e utilização de recursos dos servidores. Adicionalmente, preparou-se a diretiva \texttt{AllowKey=system.run[sudo systemctl restart nginx]} no agente de \texttt{srv-web}, permitindo ao Zabbix executar ações automáticas de recuperação perante a indisponibilidade do serviço Web.
+
+% =============================================================================
+% CAPÍTULO 5 — AUTOMATIZAÇÃO COM ANSIBLE E SCRIPTS
+% =============================================================================
+\chapter{Automatização de Tarefas com Ansible e Scripts}
+
+\section{Estrutura do Projeto Ansible}
+Todo o aprovisionamento dos servidores Linux foi organizado no diretório \texttt{ansible/} do repositório, utilizando inventário segmentado por funções (\texttt{nms\_servers}, \texttt{web\_servers}, \texttt{db\_servers}), variáveis centralizadas (\texttt{group\_vars/all.yml}), templates Jinja2 e quatro playbooks modulares orquestrados por \texttt{playbooks/site.yml}:
+\begin{enumerate}
+    \item \texttt{01\_base\_network.yml}: sincronização horária (\texttt{chrony}), pacotes utilitários, resolução interna em \texttt{/etc/hosts} e ativação da firewall \gls{ufw};
+    \item \texttt{02\_zabbix\_server.yml}: instalação do PostgreSQL, repositório oficial Zabbix 7.0 \gls{lts}, criação idempotente da base de dados, importação condicional do schema SQL e configuração do Nginx/PHP-FPM;
+    \item \texttt{03\_services.yml}: instalação do Nginx com \texttt{/stub\_status} em \texttt{srv-web} e do MariaDB com utilizador dedicado de monitorização em \texttt{srv-db};
+    \item \texttt{04\_monitoring.yml}: instalação e configuração do Zabbix Agent 2, criação idempotente do utilizador \gls{snmp}v3 (\texttt{net-snmp-create-v3-user}) e regras \gls{ufw} restritas ao IP de \texttt{nms-server}.
+\end{enumerate}
+
+\section{Validação de Idempotência}
+A reexecução completa de \texttt{ansible-playbook playbooks/site.yml} sobre o servidor \texttt{nms-server} resultou em \texttt{ok=23, changed=0, failed=0}, demonstrando que as tarefas respeitam o estado desejado sem efetuar alterações redundantes nem corromper a base de dados existente.
+
+\section{Scripts Auxiliares Desenvolvidos}
+Para complementar o laboratório foram criados três scripts em \texttt{scripts/}:
+\begin{itemize}
+    \item \texttt{stress\_test.sh} (Bash): gera carga controlada de \gls{cpu}/\gls{ram} (\texttt{stress-ng}), tráfego entre sub-redes (\texttt{iperf3}) e paragem controlada do Nginx para validação de \textit{triggers};
+    \item \texttt{zabbix\_api\_report.py} (Python 3): consulta a \gls{api} JSON-RPC do Zabbix 7.0 utilizando apenas a biblioteca padrão, listando hosts, problemas ativos e exportando relatórios em JSON e CSV;
+    \item \texttt{backup\_zabbix.sh} (Bash): realiza cópias de segurança comprimidas da base de dados PostgreSQL (\texttt{pg\_dump}) e de \texttt{/etc/zabbix} com política de retenção automática.
+\end{itemize}
+
+% =============================================================================
+% CAPÍTULO 6 — TESTES E RESULTADOS
+% =============================================================================
+\chapter{Testes e Resultados Obtidos}
+Foram executados testes funcionais fim-a-fim que confirmaram:
+\begin{itemize}
+    \item Conectividade e encaminhamento entre \texttt{10.10.10.0/24} e \texttt{10.10.20.0/24} através de \texttt{R1-Core}, bem como acesso à Internet via \gls{nat};
+    \item Resposta positiva a consultas \texttt{snmpget} em \gls{snmp}v3 (\texttt{authPriv}) nos cinco alvos (\texttt{R1-Core}, \texttt{SW1-Mgmt}, \texttt{SW2-Serv}, \texttt{srv-web} e \texttt{srv-db});
+    \item Recolha de métricas do endpoint \texttt{http://10.10.20.10/stub\_status} e registo bem-sucedido dos cinco hosts via \gls{api} do Zabbix;
+    \item Disparo de alertas durante a simulação de carga e indisponibilidade de serviços com \texttt{stress\_test.sh}.
+\end{itemize}
+
+% TODO: Inserir capturas de ecrã do Zabbix Dashboard, gráficos SNMPv3 e execução Ansible.
+
+% =============================================================================
+% CAPÍTULO 7 — PROBLEMAS ENCONTRADOS E SOLUÇÕES
+% =============================================================================
+\chapter{Problemas Encontrados e Soluções Usadas}
+Durante o desenvolvimento do laboratório surgiram diversos desafios técnicos reais, registados continuamente no diário de bordo (\texttt{LOGS.md}) e sintetizados na Tabela~\ref{tab:problemas}.
+
+\begin{longtable}{p{1cm} p{3.5cm} p{4.2cm} p{5cm}}
+\caption{Problemas encontrados durante a implementação e respetivas soluções.}
+\label{tab:problemas} \\
+\toprule
+\textbf{ID} & \textbf{Problema} & \textbf{Causa Raiz} & \textbf{Solução Aplicada} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{ID} & \textbf{Problema} & \textbf{Causa Raiz} & \textbf{Solução Aplicada} \\
+\midrule
+\endhead
+P01 & Consola Telnet sem resposta nas VMs Ubuntu iniciais & Imagem VDI pré-existente não tinha consola série (\texttt{ttyS0}) configurada & Criação do template \texttt{Ubuntu-24.04-LTS-Cloud} com imagem oficial Cloud e ISO \texttt{cloud-init} dedicada \\
+\addlinespace
+P02 & Erro \textit{No space left on device} ao instalar Ansible e pacotes & Disco virtual inicial da imagem Ubuntu Cloud limitado a 3{,}5~GB & Expansão do disco \texttt{hda} (+12~GB) via API do \gls{gns3} (\texttt{resize\_disk}) e redimensionamento automático via \texttt{growpart} \\
+\addlinespace
+P03 & Bloqueio do playbook na ativação da firewall \gls{ufw} & Execução de \texttt{ufw --force enable} via módulo \texttt{shell} interferia com a ligação \gls{ssh} & Substituição pelo módulo nativo \texttt{community.general.ufw} com permissão prévia da porta 22/TCP \\
+\addlinespace
+P04 & \textit{Timeout} em consultas \gls{snmp}v3 a \texttt{SW2-Serv} (\texttt{10.10.20.2}) & Imagem Cisco \gls{iou} L2 ativa \texttt{ip routing} por omissão, ignorando \texttt{ip default-gateway} & Aplicação de \texttt{no ip routing} em \texttt{SW2-Serv} mantendo \texttt{ip default-gateway 10.10.20.1} \\
+\bottomrule
+\end{longtable}
+
+% =============================================================================
+% CAPÍTULO 8 — RELEVÂNCIA, ANÁLISE CRÍTICA E CONCLUSÃO
+% =============================================================================
+\chapter{Relevância, Análise Crítica e Conclusão}
+
+\section{Relevância da Ferramenta na Gestão de Redes}
+O Zabbix assume um papel central na operação moderna de redes ao centralizar visibilidade, deteção proativa de falhas e correlação de métricas de rede e sistemas num único ponto. Enquadrado no modelo \gls{fcaps}, destaca-se sobretudo na gestão de falhas (\textit{Fault}) e desempenho (\textit{Performance}), reforçando a segurança (\textit{Security}) através do suporte completo a \gls{snmp}v3 cifrado e controlo granular de permissões.
+
+\section{Análise Crítica da Solução}
+Em termos de facilidade de instalação e configuração, a instalação manual do Zabbix envolve múltiplos componentes (base de dados, servidor Web, PHP e templates), o que pode representar uma curva de aprendizagem inicial moderada. Contudo, a integração com Ansible eliminou quase na totalidade essa complexidade operacional, permitindo reconstruir todo o laboratório em poucos minutos.
+
+Relativamente à facilidade de utilização e utilidade prática, a interface Web da versão 7.0 \gls{lts} revela-se intuitiva, flexível e altamente escalável, sendo adequada tanto a pequenos ambientes académicos como a infraestruturas empresariais distribuídas.
+
+\section{Conclusão e Trabalho Futuro}
+Todos os objetivos propostos no enunciado foram cumpridos com sucesso: foi desenhada uma rede própria em \gls{gns3} com equipamentos Cisco e servidores Linux, implementou-se monitorização abrangente com Zabbix 7.0 \gls{lts} e automatizou-se integralmente o aprovisionamento com Ansible e scripts auxiliares. Como trabalho futuro, sugere-se a introdução de um \textit{Zabbix Proxy} numa rede remota simulada, encriptação TLS nos agentes e integração com Grafana para visualização avançada de séries temporais.
+
+% =============================================================================
+% BIBLIOGRAFIA
+% =============================================================================
+\bibliographystyle{plain}
+\bibliography{referencias}
+
+\end{document}

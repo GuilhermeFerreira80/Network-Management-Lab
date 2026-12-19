@@ -20,6 +20,7 @@ Repositório do Trabalho Prático da unidade curricular de **Gestão de Redes (2
 - [network/](network/README.md) — Configurações Netplan das 4 VMs e script `router-setup.sh`
 - [ansible/](ansible/README.md) — Inventário, variáveis, templates Jinja2 e playbooks Ansible
 - [scripts/](scripts/README.md) — Scripts auxiliares (`stress_test.sh`, `zabbix_api_report.py`, `backup_zabbix.sh`)
+- [relatorio/](relatorio/README.md) — Relatório final em LaTeX (`main.tex` + `referencias.bib`, escrita impessoal) pronto para Overleaf
 
 ## Fluxo de Trabalho com Git
 
