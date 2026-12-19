@@ -166,13 +166,12 @@ O laboratório foi implementado sobre um servidor \textbf{\gls{gns3} v2.2.61} su
     \item \textbf{Sub-rede de Serviços (\texttt{10.10.20.0/24}):} aloja o servidor Web (\texttt{srv-web}), o servidor de base de dados (\texttt{srv-db}) e a interface de gestão de \texttt{SW2-Serv}.
 \end{itemize}
 
-% TODO: Inserir captura de ecrã da topologia do GNS3 em relatorio/figuras/topologia_gns3.png
-% \begin{figure}[htbp]
-%     \centering
-%     \includegraphics[width=0.95\textwidth]{figuras/topologia_gns3.png}
-%     \caption{Topologia de rede implementada no GNS3 Server.}
-%     \label{fig:topologia}
-% \end{figure}
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.95\textwidth]{figuras/topologia_gns3.png}
+    \caption{Topologia de rede implementada no GNS3 Server (\texttt{TP-GR-Network-Management-Lab}).}
+    \label{fig:topologia}
+\end{figure}
 
 \section{Plano de Endereçamento e Especificação dos Nós}
 A Tabela~\ref{tab:enderecamento} resume o plano de endereçamento e os recursos alocados a cada elemento da rede.
@@ -263,7 +262,35 @@ Foram executados testes funcionais fim-a-fim que confirmaram:
     \item Disparo de alertas durante a simulação de carga e indisponibilidade de serviços com \texttt{stress\_test.sh}.
 \end{itemize}
 
-% TODO: Inserir capturas de ecrã do Zabbix Dashboard, gráficos SNMPv3 e execução Ansible.
+As Figuras~\ref{fig:zbx_dashboard}, \ref{fig:zbx_hosts}, \ref{fig:zbx_r1} e \ref{fig:zbx_web} evidenciam a monitorização em funcionamento real no Zabbix 7.0.32 \gls{lts} (6 hosts ativos, 762 itens e 343 \textit{triggers}).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.95\textwidth]{figuras/zabbix_dashboard.png}
+    \caption{Dashboard principal (\textit{Global view}) do Zabbix 7.0.32 LTS com métricas em tempo real.}
+    \label{fig:zbx_dashboard}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.95\textwidth]{figuras/zabbix_hosts.png}
+    \caption{Lista de hosts monitorizados com disponibilidade SNMPv3 e Zabbix Agent 2 ativa (verde).}
+    \label{fig:zbx_hosts}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.95\textwidth]{figuras/zabbix_r1_snmp_latest.png}
+    \caption{Métricas SNMPv3 e ICMP recolhidas em tempo real a partir do router \texttt{R1-Core}.}
+    \label{fig:zbx_r1}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.95\textwidth]{figuras/zabbix_srv_web_graphs.png}
+    \caption{Gráficos de desempenho de sistema (\gls{cpu}, memória e disco) recolhidos em \texttt{srv-web}.}
+    \label{fig:zbx_web}
+\end{figure}
 
 % =============================================================================
 % CAPÍTULO 7 — PROBLEMAS ENCONTRADOS E SOLUÇÕES

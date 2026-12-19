@@ -14,7 +14,7 @@ A secção de **Problemas Encontrados e Soluções** servirá diretamente de bas
 | Sprint 1 — Infraestrutura e Rede (4 VMs) | Concluído | Guilherme & Gonçalo | Projeto `TP-GR-Network-Management-Lab` no GNS3 Server: `R1-Core`, `SW1-Mgmt`, `SW2-Serv` + 3 VMs Ubuntu 24.04 |
 | Sprint 2 — Zabbix 7.0 LTS & Monitorização | Concluído | Guilherme & Gonçalo | Frontend configurado, 6 hosts registados via API (SNMPv3 + Agent 2 + Web Scenario) e `zabbix_api_report.py` validado |
 | Sprint 3 — Automatização Ansible & Scripts | Concluído | Guilherme & Gonçalo | `site.yml` validado (`failed=0`, `nms-server` idempotente `changed=0`) + scripts prontos |
-| Sprint 4 — Relatório LaTeX & Demonstração | Em curso | Guilherme & Gonçalo | Relatório LaTeX base criado em `relatorio/main.tex` + `referencias.bib`; falta inserir screenshots e ensaiar demo |
+| Sprint 4 — Relatório LaTeX & Demonstração | Concluído | Guilherme & Gonçalo | `relatorio/main.tex` com 5 figuras reais em `relatorio/figuras/` e projeto backup duplicado no GNS3 |
 
 ---
 
