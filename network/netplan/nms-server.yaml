@@ -1,0 +1,23 @@
+# Netplan — nms-server (Ubuntu Server 24.04 LTS)
+# Copiar para /etc/netplan/00-installer-config.yaml e correr: sudo netplan apply
+# NIC1 (enp0s3): Internal Network (intnet-mgmt) -> 10.10.10.10/24
+# NIC2 (enp0s8): Host-Only Adapter (vboxnet0)   -> 192.168.56.10/24 (acesso Web UI pelo host)
+network:
+  version: 2
+  renderer: networkd
+  ethernets:
+    enp0s3:
+      dhcp4: false
+      addresses:
+        - 10.10.10.10/24
+      routes:
+        - to: default
+          via: 10.10.10.1
+      nameservers:
+        addresses:
+          - 1.1.1.1
+          - 8.8.8.8
+    enp0s8:
+      dhcp4: false
+      addresses:
+        - 192.168.56.10/24

@@ -1,0 +1,41 @@
+---
+# =============================================================================
+# Variáveis globais do laboratório Network-Management-Lab
+# Nota: Em produção usar ansible-vault para passwords e chaves SNMPv3.
+# =============================================================================
+
+lab_timezone: "Europe/Lisbon"
+lab_domain: "grlab.local"
+
+# Mapeamento /etc/hosts para resolução interna consistente
+lab_hosts:
+  - { ip: "10.10.10.1",  name: "router-gw" }
+  - { ip: "10.10.10.10", name: "nms-server" }
+  - { ip: "10.10.20.10", name: "srv-web" }
+  - { ip: "10.10.20.20", name: "srv-db" }
+
+# Zabbix 7.0 LTS
+zabbix_version: "7.0"
+zabbix_repo_deb: "https://repo.zabbix.com/zabbix/7.0/ubuntu/pool/main/z/zabbix-release/zabbix-release_latest_7.0+ubuntu24.04_all.deb"
+zabbix_server_ip: "10.10.10.10"
+zabbix_db_name: "zabbix"
+zabbix_db_user: "zabbix"
+zabbix_db_password: "ZabbixLab2026!"
+zabbix_web_port: 80
+zabbix_server_name: "ISEC-GR-Lab"
+
+# SNMPv3 (authPriv: SHA + AES)
+snmpv3_user: "zabbix_snmp"
+snmpv3_auth_proto: "SHA"
+snmpv3_auth_pass: "SnmpAuthLab2026!"
+snmpv3_priv_proto: "AES"
+snmpv3_priv_pass: "SnmpPrivLab2026!"
+snmp_syslocation: "ISEC - DEIS - Lab Gestao de Redes"
+snmp_syscontact: "Guilherme & Goncalo <admin@grlab.local>"
+
+# Base de dados de teste em srv-db (MariaDB)
+app_db_name: "gr_app"
+app_db_user: "gr_user"
+app_db_password: "AppDbLab2026!"
+zbx_mysql_user: "zbx_monitor"
+zbx_mysql_password: "ZbxMonLab2026!"

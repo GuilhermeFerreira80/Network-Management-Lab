@@ -41,6 +41,11 @@ id_ed25519
 *.alg
 *.glg
 
+# Python
+__pycache__/
+*.pyc
+.venv/
+
 # Sistema operativo e editores
 .DS_Store
 Thumbs.db

@@ -1,0 +1,13 @@
+---
+# Playbook mestre — Executa o provisionamento completo do laboratório por ordem
+- name: Importar Playbook 01 (Base e Rede)
+  ansible.builtin.import_playbook: 01_base_network.yml
+
+- name: Importar Playbook 02 (Zabbix 7.0 LTS Server)
+  ansible.builtin.import_playbook: 02_zabbix_server.yml
+
+- name: Importar Playbook 03 (Serviços Web e Base de Dados)
+  ansible.builtin.import_playbook: 03_services.yml
+
+- name: Importar Playbook 04 (Zabbix Agent 2 e SNMPv3)
+  ansible.builtin.import_playbook: 04_monitoring.yml

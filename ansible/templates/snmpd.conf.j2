@@ -1,0 +1,12 @@
+# Gerido pelo Ansible — snmpd (SNMPv3 authPriv) em {{ inventory_hostname }}
+agentAddress udp:161
+
+sysLocation {{ snmp_syslocation }}
+sysContact  {{ snmp_syscontact }}
+sysServices 72
+
+# Utilizador SNMPv3 só de leitura com autenticação e encriptação obrigatórias
+rouser {{ snmpv3_user }} priv
+
+# Vistas standard de monitorização (sistema, interfaces, rede, host resources)
+includeAllDisks 10%

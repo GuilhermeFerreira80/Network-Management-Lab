@@ -1,0 +1,94 @@
+---
+# Playbook 04 — Instalação e configuração de Zabbix Agent 2 e SNMPv3 em todos os alvos
+- name: "04 | Configurar Zabbix Agent 2 e SNMPv3 nos hosts monitorizados"
+  hosts: monitored_hosts
+  become: true
+
+  tasks:
+    # --- Zabbix Agent 2 ---
+    - name: Descarregar pacote do repositório Zabbix 7.0 LTS
+      ansible.builtin.get_url:
+        url: "{{ zabbix_repo_deb }}"
+        dest: /tmp/zabbix-release.deb
+        mode: "0644"
+
+    - name: Instalar repositório Zabbix 7.0 LTS
+      ansible.builtin.apt:
+        deb: /tmp/zabbix-release.deb
+
+    - name: Instalar Zabbix Agent 2 e daemon SNMP (snmpd)
+      ansible.builtin.apt:
+        name:
+          - zabbix-agent2
+          - snmpd
+          - snmp
+          - libsnmp-dev
+        state: present
+        update_cache: true
+
+    - name: Aplicar configuração do Zabbix Agent 2
+      ansible.builtin.template:
+        src: ../templates/zabbix_agent2.conf.j2
+        dest: /etc/zabbix/zabbix_agent2.conf
+        mode: "0644"
+      notify: Reiniciar Zabbix Agent 2
+
+    - name: Garantir Zabbix Agent 2 ativo e no arranque
+      ansible.builtin.service:
+        name: zabbix-agent2
+        state: started
+        enabled: true
+
+    # --- SNMPv3 (authPriv: SHA + AES) ---
+    - name: Verificar se o utilizador SNMPv3 '{{ snmpv3_user }}' já existe
+      ansible.builtin.shell: grep -q "{{ snmpv3_user }}" /var/lib/snmp/snmpd.conf 2>/dev/null
+      register: snmpv3_check
+      failed_when: false
+      changed_when: false
+
+    - name: Parar snmpd antes de criar utilizador SNMPv3
+      ansible.builtin.service:
+        name: snmpd
+        state: stopped
+      when: snmpv3_check.rc != 0
+
+    - name: Criar utilizador SNMPv3 com authPriv (SHA + AES)
+      ansible.builtin.command: >
+        net-snmp-create-v3-user -ro
+        -A {{ snmpv3_auth_pass }} -a {{ snmpv3_auth_proto }}
+        -X {{ snmpv3_priv_pass }} -x {{ snmpv3_priv_proto }}
+        {{ snmpv3_user }}
+      when: snmpv3_check.rc != 0
+
+    - name: Aplicar configuração /etc/snmp/snmpd.conf
+      ansible.builtin.template:
+        src: ../templates/snmpd.conf.j2
+        dest: /etc/snmp/snmpd.conf
+        mode: "0644"
+      notify: Reiniciar snmpd
+
+    - name: Garantir snmpd ativo e no arranque
+      ansible.builtin.service:
+        name: snmpd
+        state: started
+        enabled: true
+
+    # --- Regras de Firewall para Zabbix Server ---
+    - name: Permitir Zabbix Agent (10050/tcp) e SNMP (161/udp) apenas a partir de nms-server
+      ansible.builtin.shell: |
+        ufw allow from {{ zabbix_server_ip }} to any port 10050 proto tcp comment "Zabbix Agent"
+        ufw allow from {{ zabbix_server_ip }} to any port 161 proto udp comment "SNMPv3 Zabbix"
+      args:
+        executable: /bin/bash
+      changed_when: false
+
+  handlers:
+    - name: Reiniciar Zabbix Agent 2
+      ansible.builtin.service:
+        name: zabbix-agent2
+        state: restarted
+
+    - name: Reiniciar snmpd
+      ansible.builtin.service:
+        name: snmpd
+        state: restarted

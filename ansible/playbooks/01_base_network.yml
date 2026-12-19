@@ -1,0 +1,60 @@
+---
+# Playbook 01 — Configuração base do sistema operativo, NTP, /etc/hosts e Firewall
+- name: "01 | Configuração base do sistema e rede em todas as VMs"
+  hosts: lab
+  become: true
+
+  tasks:
+    - name: Atualizar cache do APT
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Instalar pacotes utilitários base
+      ansible.builtin.apt:
+        name:
+          - chrony
+          - curl
+          - wget
+          - vim
+          - net-tools
+          - traceroute
+          - tcpdump
+          - iperf3
+          - stress-ng
+          - ufw
+          - python3-pip
+        state: present
+
+    - name: Configurar fuso horário ({{ lab_timezone }})
+      ansible.builtin.timezone:
+        name: "{{ lab_timezone }}"
+
+    - name: Garantir serviço chrony ativo (sincronização horária essencial para NMS)
+      ansible.builtin.service:
+        name: chrony
+        state: started
+        enabled: true
+
+    - name: Configurar entradas em /etc/hosts para resolução interna
+      ansible.builtin.lineinfile:
+        path: /etc/hosts
+        regexp: ".*\\s{{ item.name }}$"
+        line: "{{ item.ip }} {{ item.name }} {{ item.name }}.{{ lab_domain }}"
+        state: present
+      loop: "{{ lab_hosts }}"
+
+    - name: Permitir SSH na firewall UFW
+      community.general.ufw:
+        rule: allow
+        port: "22"
+        proto: tcp
+      ignore_errors: true
+
+    - name: Garantir UFW ativo (fallback via comando caso community.general não esteja instalado)
+      ansible.builtin.shell: |
+        ufw allow 22/tcp
+        ufw --force enable
+      args:
+        executable: /bin/bash
+      changed_when: false

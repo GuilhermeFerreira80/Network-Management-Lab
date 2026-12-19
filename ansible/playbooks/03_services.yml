@@ -1,0 +1,86 @@
+---
+# Playbook 03 — Serviços de aplicação monitorizados (Nginx em srv-web e MariaDB em srv-db)
+- name: "03a | Provisionar Nginx e endpoint /stub_status em srv-web"
+  hosts: web_servers
+  become: true
+
+  tasks:
+    - name: Instalar Nginx
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+        update_cache: true
+
+    - name: Publicar página HTML de teste do laboratório
+      ansible.builtin.template:
+        src: ../templates/index.html.j2
+        dest: /var/www/html/index.html
+        mode: "0644"
+
+    - name: Configurar VirtualHost Nginx com /stub_status
+      ansible.builtin.template:
+        src: ../templates/nginx_lab.conf.j2
+        dest: /etc/nginx/sites-available/default
+        mode: "0644"
+      notify: Reiniciar Nginx
+
+    - name: Permitir HTTP (80) no UFW de srv-web
+      ansible.builtin.shell: ufw allow 80/tcp comment "HTTP Nginx"
+      args:
+        executable: /bin/bash
+      changed_when: false
+
+    - name: Permitir ao utilizador zabbix reiniciar nginx sem password (auto-remediação)
+      ansible.builtin.copy:
+        content: "zabbix ALL=(ALL) NOPASSWD: /usr/bin/systemctl restart nginx\n"
+        dest: /etc/sudoers.d/zabbix-nginx
+        mode: "0440"
+        validate: "visudo -cf %s"
+
+    - name: Garantir Nginx ativo e no arranque
+      ansible.builtin.service:
+        name: nginx
+        state: started
+        enabled: true
+
+  handlers:
+    - name: Reiniciar Nginx
+      ansible.builtin.service:
+        name: nginx
+        state: restarted
+
+- name: "03b | Provisionar MariaDB e utilizador de monitorização em srv-db"
+  hosts: db_servers
+  become: true
+
+  tasks:
+    - name: Instalar MariaDB Server
+      ansible.builtin.apt:
+        name: mariadb-server
+        state: present
+        update_cache: true
+
+    - name: Garantir MariaDB ativo e no arranque
+      ansible.builtin.service:
+        name: mariadb
+        state: started
+        enabled: true
+
+    - name: Criar base de dados de teste '{{ app_db_name }}'
+      ansible.builtin.command: >
+        mysql -e "CREATE DATABASE IF NOT EXISTS {{ app_db_name }};"
+      changed_when: false
+
+    - name: Criar utilizador de monitorização '{{ zbx_mysql_user }}' para Zabbix Agent 2
+      ansible.builtin.command: >
+        mysql -e "
+        CREATE USER IF NOT EXISTS '{{ zbx_mysql_user }}'@'localhost' IDENTIFIED BY '{{ zbx_mysql_password }}';
+        GRANT REPLICATION CLIENT, PROCESS, SHOW DATABASES, SHOW VIEW ON *.* TO '{{ zbx_mysql_user }}'@'localhost';
+        FLUSH PRIVILEGES;"
+      changed_when: false
+
+    - name: Permitir porta MariaDB (3306) a partir da sub-rede de serviços no UFW
+      ansible.builtin.shell: ufw allow from 10.10.20.0/24 to any port 3306 proto tcp comment "MariaDB LAN"
+      args:
+        executable: /bin/bash
+      changed_when: false

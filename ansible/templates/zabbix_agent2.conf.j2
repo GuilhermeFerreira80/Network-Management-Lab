@@ -1,0 +1,17 @@
+# Gerido pelo Ansible — Zabbix Agent 2 ({{ inventory_hostname }})
+PidFile=/run/zabbix/zabbix_agent2.pid
+LogFile=/var/log/zabbix/zabbix_agent2.log
+LogFileSize=10
+
+# Checks passivos (Server) e ativos (ServerActive)
+Server=127.0.0.1,{{ zabbix_server_ip }}
+ServerActive={{ zabbix_server_ip }}
+Hostname={{ inventory_hostname }}
+
+# Permitir comandos remotos controlados para auto-remediação (ex.: reiniciar nginx)
+AllowKey=system.run[sudo systemctl restart nginx]
+DenyKey=system.run[*]
+
+Include=/etc/zabbix/zabbix_agent2.d/*.conf
+ControlSocket=/run/zabbix/agent.sock
+Include=/etc/zabbix/zabbix_agent2.d/plugins.d/*.conf

@@ -11,9 +11,9 @@ A secção de **Problemas Encontrados e Soluções** servirá diretamente de bas
 |---|---|---|---|
 | Setup do Repositório & Branches | Concluído | Guilherme | Repo ligado ao GitHub com branches `main`, `guilherme` e `goncalo` |
 | Planeamento e Arquitetura | Concluído | Guilherme & Gonçalo | Stack definida: Zabbix 7.0 LTS + Ansible + VirtualBox + 4 VMs Ubuntu 24.04 |
-| Sprint 1 — Infraestrutura e Rede (4 VMs) | Pendente | Guilherme & Gonçalo | Criar VMs, 2 sub-redes, `router-gw` e Snapshot `01-base-rede` |
+| Sprint 1 — Infraestrutura e Rede (4 VMs) | Em curso | Guilherme & Gonçalo | Ficheiros Netplan e `router-setup.sh` criados; falta aplicar nas VMs VirtualBox |
 | Sprint 2 — Zabbix 7.0 LTS & Monitorização | Pendente | Guilherme & Gonçalo | Server, Agent 2, SNMPv3, dashboards, alertas e auto-remediação |
-| Sprint 3 — Automatização Ansible & Scripts | Pendente | Guilherme & Gonçalo | Playbooks idempotentes + scripts de teste/API/backup |
+| Sprint 3 — Automatização Ansible & Scripts | Em curso | Guilherme & Gonçalo | Playbooks Ansible e scripts criados; falta validar no laboratório |
 | Sprint 4 — Relatório LaTeX & Demonstração | Pendente | Guilherme & Gonçalo | Escrita impessoal no Overleaf + ensaio da demo |
 
 ---
@@ -35,6 +35,17 @@ A secção de **Problemas Encontrados e Soluções** servirá diretamente de bas
 ---
 
 ## 3. Registo de Sessões de Trabalho
+
+### [2026-12-19] — Criação das Configurações de Rede, Playbooks Ansible e Scripts Auxiliares
+- **Autor:** Guilherme
+- **Branch:** `guilherme` / `main`
+- **Objetivo:** Preparar toda a base de código de infraestrutura (Netplan, router, Ansible e scripts) pronta a executar no laboratório VirtualBox.
+- **O que foi feito:**
+  - Criados os ficheiros Netplan para as 4 VMs (`network/netplan/*.yaml`), script de NAT/UFW do router (`network/router-setup.sh`) e guia passo a passo (`network/README.md`).
+  - Criada a estrutura completa de automatização em `ansible/`: `ansible.cfg`, `inventory.ini`, `group_vars/all.yml`, templates Jinja2 (`zabbix_agent2.conf.j2`, `snmpd.conf.j2`, `nginx_lab.conf.j2`, `index.html.j2`) e 5 playbooks idempotentes (`01_base_network.yml` a `04_monitoring.yml` + `site.yml`).
+  - Criados os scripts auxiliares em `scripts/`: `stress_test.sh`, `zabbix_api_report.py` e `backup_zabbix.sh`.
+- **Próximos passos:**
+  - Criar as 4 VMs Ubuntu Server 24.04 LTS no VirtualBox, aplicar os ficheiros de `network/`, tirar o Snapshot `01-base-rede` e correr `ansible-playbook playbooks/site.yml`.
 
 ### [2026-12-07] — Definição da Arquitetura, Stack Tecnológica e Plano Completo
 - **Autor:** Guilherme

@@ -6,10 +6,19 @@ Repositório do Trabalho Prático da unidade curricular de **Gestão de Redes (2
 - **Guilherme Ferreira** — branch [`guilherme`](../../tree/guilherme)
 - **Gonçalo** — branch [`goncalo`](../../tree/goncalo)
 
-## Documentação Principal
+## Stack do Laboratório
+- **NMS:** Zabbix 7.0 LTS (PostgreSQL 16 + Nginx + PHP-FPM)
+- **Automatização:** Ansible (playbooks idempotentes)
+- **Infraestrutura:** 4 VMs Ubuntu Server 24.04 LTS no VirtualBox (`router-gw`, `nms-server`, `srv-web`, `srv-db`) em 2 sub-redes (`10.10.10.0/24` e `10.10.20.0/24`)
+- **Monitorização:** Zabbix Agent 2, SNMPv3 (`authPriv` SHA/AES) e Agentless (ICMP/HTTP)
+
+## Estrutura do Repositório
 - [TP.pdf](TP.pdf) — Enunciado oficial do trabalho prático
-- [GUIAO.md](GUIAO.md) — Guião faseado do projeto (planeamento, laboratório, ferramenta NMS, Ansible, relatório LaTeX e demonstração)
+- [GUIAO.md](GUIAO.md) — Guião completo em 4 Sprints, topologia, relatório LaTeX e demonstração
 - [LOGS.md](LOGS.md) — Diário de bordo, decisões técnicas e registo de problemas/soluções
+- [network/](network/README.md) — Configurações Netplan das 4 VMs e script `router-setup.sh`
+- [ansible/](ansible/README.md) — Inventário, variáveis, templates Jinja2 e playbooks Ansible
+- [scripts/](scripts/README.md) — Scripts auxiliares (`stress_test.sh`, `zabbix_api_report.py`, `backup_zabbix.sh`)
 
 ## Fluxo de Trabalho com Git
 

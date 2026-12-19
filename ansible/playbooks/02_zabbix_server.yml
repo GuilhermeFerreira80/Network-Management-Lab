@@ -1,0 +1,141 @@
+---
+# Playbook 02 — Instalação e configuração do Zabbix 7.0 LTS (PostgreSQL + Nginx)
+- name: "02 | Instalar e configurar Zabbix 7.0 LTS em nms-server"
+  hosts: nms_servers
+  become: true
+
+  tasks:
+    - name: Instalar PostgreSQL e utilitários SNMP/Python
+      ansible.builtin.apt:
+        name:
+          - postgresql
+          - postgresql-contrib
+          - snmp
+          - snmp-mibs-downloader
+          - acl
+        state: present
+        update_cache: true
+
+    - name: Garantir PostgreSQL ativo e no arranque
+      ansible.builtin.service:
+        name: postgresql
+        state: started
+        enabled: true
+
+    - name: Descarregar pacote do repositório oficial Zabbix 7.0 LTS
+      ansible.builtin.get_url:
+        url: "{{ zabbix_repo_deb }}"
+        dest: /tmp/zabbix-release.deb
+        mode: "0644"
+
+    - name: Instalar repositório Zabbix 7.0 LTS
+      ansible.builtin.apt:
+        deb: /tmp/zabbix-release.deb
+
+    - name: Instalar Zabbix Server, Frontend Nginx, SQL Scripts e Agent 2
+      ansible.builtin.apt:
+        name:
+          - zabbix-server-pgsql
+          - zabbix-frontend-php
+          - php8.3-pgsql
+          - zabbix-nginx-conf
+          - zabbix-sql-scripts
+          - zabbix-agent2
+        state: present
+        update_cache: true
+
+    - name: Verificar se utilizador PostgreSQL '{{ zabbix_db_user }}' existe
+      ansible.builtin.command: >
+        sudo -u postgres psql -tAc "SELECT 1 FROM pg_roles WHERE rolname='{{ zabbix_db_user }}'"
+      register: zbx_role_exists
+      changed_when: false
+
+    - name: Criar utilizador PostgreSQL '{{ zabbix_db_user }}'
+      ansible.builtin.command: >
+        sudo -u postgres psql -c "CREATE USER {{ zabbix_db_user }} WITH PASSWORD '{{ zabbix_db_password }}';"
+      when: zbx_role_exists.stdout | trim != "1"
+
+    - name: Verificar se base de dados '{{ zabbix_db_name }}' existe
+      ansible.builtin.command: >
+        sudo -u postgres psql -tAc "SELECT 1 FROM pg_database WHERE datname='{{ zabbix_db_name }}'"
+      register: zbx_db_exists
+      changed_when: false
+
+    - name: Criar base de dados '{{ zabbix_db_name }}'
+      ansible.builtin.command: >
+        sudo -u postgres createdb -O {{ zabbix_db_user }} {{ zabbix_db_name }}
+      when: zbx_db_exists.stdout | trim != "1"
+
+    - name: Verificar se o schema Zabbix já foi importado
+      ansible.builtin.command: >
+        sudo -u postgres psql -d {{ zabbix_db_name }} -tAc "SELECT to_regclass('public.users');"
+      register: zbx_schema_check
+      changed_when: false
+
+    - name: Importar schema inicial do Zabbix (apenas na primeira execução)
+      ansible.builtin.shell: >
+        zcat /usr/share/zabbix-sql-scripts/postgresql/server.sql.gz |
+        sudo -u {{ zabbix_db_user }} psql {{ zabbix_db_name }}
+      environment:
+        PGPASSWORD: "{{ zabbix_db_password }}"
+      when: zbx_schema_check.stdout | trim != "users"
+
+    - name: Configurar DBPassword em /etc/zabbix/zabbix_server.conf
+      ansible.builtin.lineinfile:
+        path: /etc/zabbix/zabbix_server.conf
+        regexp: "^#?\\s*DBPassword="
+        line: "DBPassword={{ zabbix_db_password }}"
+      notify: Reiniciar Zabbix Server
+
+    - name: Configurar porta HTTP ({{ zabbix_web_port }}) no Nginx do Zabbix
+      ansible.builtin.lineinfile:
+        path: /etc/zabbix/nginx.conf
+        regexp: "^#?\\s*listen\\s+"
+        line: "        listen {{ zabbix_web_port }};"
+      notify: Reiniciar Nginx e PHP-FPM
+
+    - name: Configurar server_name no Nginx do Zabbix
+      ansible.builtin.lineinfile:
+        path: /etc/zabbix/nginx.conf
+        regexp: "^#?\\s*server_name\\s+"
+        line: "        server_name _;"
+      notify: Reiniciar Nginx e PHP-FPM
+
+    - name: Desativar site default do Nginx para evitar conflito na porta 80
+      ansible.builtin.file:
+        path: /etc/nginx/sites-enabled/default
+        state: absent
+      notify: Reiniciar Nginx e PHP-FPM
+
+    - name: Abrir portas HTTP (80) e Zabbix Trapper (10051) no UFW
+      ansible.builtin.shell: |
+        ufw allow {{ zabbix_web_port }}/tcp comment "Zabbix Web UI"
+        ufw allow 10051/tcp comment "Zabbix Server Trapper"
+      args:
+        executable: /bin/bash
+      changed_when: false
+
+    - name: Garantir serviços Zabbix, Nginx e PHP-FPM ativos e no arranque
+      ansible.builtin.service:
+        name: "{{ item }}"
+        state: started
+        enabled: true
+      loop:
+        - zabbix-server
+        - zabbix-agent2
+        - nginx
+        - php8.3-fpm
+
+  handlers:
+    - name: Reiniciar Zabbix Server
+      ansible.builtin.service:
+        name: zabbix-server
+        state: restarted
+
+    - name: Reiniciar Nginx e PHP-FPM
+      ansible.builtin.service:
+        name: "{{ item }}"
+        state: restarted
+      loop:
+        - nginx
+        - php8.3-fpm

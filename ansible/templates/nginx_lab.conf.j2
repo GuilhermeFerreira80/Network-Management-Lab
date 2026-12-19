@@ -1,0 +1,21 @@
+# Gerido pelo Ansible — Site de teste + endpoint /stub_status para Zabbix
+server {
+    listen 80 default_server;
+    listen [::]:80 default_server;
+
+    root /var/www/html;
+    index index.html;
+    server_name _;
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+
+    # Endpoint de métricas para o template "Nginx by Zabbix agent"
+    location = /stub_status {
+        stub_status;
+        allow 127.0.0.1;
+        allow {{ zabbix_server_ip }};
+        deny all;
+    }
+}

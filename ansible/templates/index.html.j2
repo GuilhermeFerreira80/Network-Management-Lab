@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <title>ISEC — Laboratório de Gestão de Redes</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 4rem auto; padding: 0 1.5rem; color: #1f2937; }
+    .card { border: 1px solid #e5e7eb; border-radius: 12px; padding: 1.5rem; background: #f9fafb; }
+    .ok { color: #059669; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Network Management Lab — ISEC (2026/2027)</h1>
+    <p>Servidor: <strong>{{ inventory_hostname }}</strong> (<code>{{ ansible_host }}</code>)</p>
+    <p>Estado do serviço Web: <span class="ok">OPERACIONAL</span></p>
+    <p>Monitorizado por <strong>Zabbix 7.0 LTS</strong> e provisionado com <strong>Ansible</strong>.</p>
+  </div>
+</body>
+</html>
