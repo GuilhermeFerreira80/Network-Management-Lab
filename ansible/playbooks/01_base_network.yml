@@ -49,12 +49,7 @@
         rule: allow
         port: "22"
         proto: tcp
-      ignore_errors: true
 
-    - name: Garantir UFW ativo (fallback via comando caso community.general não esteja instalado)
-      ansible.builtin.shell: |
-        ufw allow 22/tcp
-        ufw --force enable
-      args:
-        executable: /bin/bash
-      changed_when: false
+    - name: Garantir UFW ativo
+      community.general.ufw:
+        state: enabled
