@@ -1,59 +1,47 @@
-# Configuração da Rede e Máquinas Virtuais (Sprint 1)
+# Configuração da Rede no GNS3 Server (Sprint 1)
 
-Este diretório contém os ficheiros Netplan das 4 VMs e o script de configuração do router (`router-gw`).
+O laboratório está alojado no **GNS3 Server** (`http://100.76.165.109:3080/`) no projeto **`TP-GR-Network-Management-Lab`**.
 
-## 1. Criar as 4 VMs no VirtualBox
-1. Instalar 1 VM base com **Ubuntu Server 24.04 LTS** (utilizador `labadmin`, OpenSSH Server instalado).
-2. Desligar a VM base e fazer **3 clones completos** (marcar **"Gerar novos endereços MAC para todas as placas de rede"**):
-   - `router-gw` (1 vCPU, 512 MB RAM, 10 GB)
-   - `nms-server` (2 vCPU, 2048 MB RAM, 20 GB)
-   - `srv-web` (1 vCPU, 1024 MB RAM, 12 GB)
-   - `srv-db` (1 vCPU, 1024 MB RAM, 12 GB)
-3. Configurar os adaptadores de rede de cada VM no VirtualBox conforme a tabela em [GUIAO.md](../GUIAO.md#especificação-das-máquinas-virtuais-total-45-gb-ram).
+## 1. Topologia Montada no GNS3
+- **`NAT-Internet`** — Saída para a Internet ligada a `R1-Core` (`Ethernet0/0`).
+- **`R1-Core`** (Cisco IOU L3 15.4.1T) — Routing entre sub-redes, NAT overload e **SNMPv3 (`authPriv`)**:
+  - `e0/0`: DHCP (NAT)
+  - `e0/1`: `10.10.10.1/24` (Sub-rede Gestão)
+  - `e0/2`: `10.10.20.1/24` (Sub-rede Serviços)
+- **`SW1-Mgmt`** (Cisco IOU L2 Iron) — Switch de gestão com SVI `Vlan1` em `10.10.10.2/24` + **SNMPv3**.
+- **`SW2-Serv`** (Cisco IOU L2 Iron) — Switch de serviços com SVI `Vlan1` em `10.10.20.2/24` + **SNMPv3**.
+- **`nms-server`** (Ubuntu QEMU, 2 vCPU, 2048 MB RAM) — `10.10.10.10/24` (Zabbix 7.0 LTS + Ansible Control Node).
+- **`srv-web`** (Ubuntu QEMU, 1 vCPU, 1024 MB RAM) — `10.10.20.10/24` (Nginx + Zabbix Agent 2 + SNMPv3).
+- **`srv-db`** (Ubuntu QEMU, 1 vCPU, 1024 MB RAM) — `10.10.20.20/24` (MariaDB + Zabbix Agent 2 + SNMPv3).
 
-> **Nota:** Confirmar os nomes das interfaces com `ip -br link` em cada VM. Se os nomes diferirem de `enp0s3`/`enp0s8`/`enp0s9`, ajustar no respetivo ficheiro Netplan.
+As configurações Cisco aplicadas encontram-se guardadas em [network/cisco/](cisco/).
 
-## 2. Definir Hostname e Aplicar Netplan em cada VM
+## 2. Configurar as 3 VMs Ubuntu (`nms-server`, `srv-web`, `srv-db`)
+
+1. Arrancar `nms-server`, `srv-web` e `srv-db` no GNS3 e abrir a consola.
+2. Verificar o nome da interface (`ip -br link`, tipicamente `ens3` ou `enp0s3` em QEMU) e aplicar o Netplan respetivo em [netplan/](netplan/):
 
 ```bash
-# Exemplo para nms-server (repetir com o respetivo nome/ficheiro em cada VM)
+# Exemplo para nms-server (repetir com srv-web e srv-db)
 sudo hostnamectl set-hostname nms-server
-sudo cp network/netplan/nms-server.yaml /etc/netplan/00-installer-config.yaml
-sudo chmod 600 /etc/netplan/00-installer-config.yaml
-sudo netplan apply
-ip -br addr
+sudo ip addr add 10.10.10.10/24 dev ens3   # ou configurar /etc/netplan/00-installer-config.yaml
+sudo ip route add default via 10.10.10.1
 ```
 
-## 3. Ativar Routing e NAT no `router-gw`
+3. Configurar chaves SSH a partir de `nms-server`:
 
 ```bash
-sudo bash network/router-setup.sh enp0s3
-```
-
-## 4. Validar Conectividade e Configurar SSH para Ansible
-
-A partir de `nms-server`:
-
-```bash
-# Testar conectividade às duas sub-redes e à Internet
-ping -c 2 10.10.10.1
-ping -c 2 10.10.20.10
-ping -c 2 10.10.20.20
-ping -c 2 1.1.1.1
-
-# Gerar chave SSH e copiar para todas as VMs
 ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519
-for host in 10.10.10.1 10.10.10.10 10.10.20.10 10.10.20.20; do
-  ssh-copy-id labadmin@$host
-done
+ssh-copy-id labadmin@10.10.20.10
+ssh-copy-id labadmin@10.10.20.20
 ```
 
-Em cada VM, configurar `sudo` sem password para `labadmin` (necessário para o Ansible):
+4. Em `srv-web` e `srv-db`, garantir `sudo` sem password para o utilizador Ansible:
 
 ```bash
 echo "labadmin ALL=(ALL) NOPASSWD:ALL" | sudo tee /etc/sudoers.d/labadmin
 sudo chmod 440 /etc/sudoers.d/labadmin
 ```
 
-## 5. Guardar Snapshot Base
-Desligar (ou pausar) as 4 VMs e criar o Snapshot **`01-base-rede`** em todas elas antes de correr o Ansible!
+## 3. Snapshot / Cópia de Segurança no GNS3
+Antes de correr o Ansible pela primeira vez, usar **Duplicate Project** no GNS3 (ex.: `TP-GR-Network-Management-Lab-BASE`) para manter um ponto de restauro limpo para testar idempotência e para a apresentação final.

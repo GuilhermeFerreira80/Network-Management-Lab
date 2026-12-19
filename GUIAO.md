@@ -18,7 +18,7 @@ Esta stack foi escolhida por ser **100% open-source** (sem limites trial de 30 d
 | **Base de Dados (NMS)** | **PostgreSQL 16** | Excelente desempenho com Zabbix 7.0 LTS, robusta e amplamente usada em produção. |
 | **Servidor Web (NMS)** | **Nginx + PHP-FPM** | Leve, rápido e fácil de automatizar com Ansible. |
 | **Automatização** | **Ansible** | Recomendada no enunciado; *agentless* (usa apenas SSH), declarativa (YAML), idempotente e com suporte excelente para Linux e Zabbix (`community.zabbix`). |
-| **Hypervisor** | **Oracle VirtualBox 7.x** *(ou VMware Workstation Pro)* | Gratuito, multiplataforma, excelente gestão de **Snapshots** e redes internas/Host-Only. *(Alternativa para portáteis com pouca RAM: Proxmox VE em pen USB de 128 GB, conforme ponto 6 do enunciado).* |
+| **Hypervisor / Lab** | **GNS3 Server v2.2.61** (QEMU/KVM + Cisco IOU) | Topologia visual profissional, equipamentos Cisco L3/L2 reais para monitorização SNMPv3 e capturas Wireshark em 1 clique para o relatório. |
 | **SO das VMs** | **Ubuntu Server 24.04 LTS** | Sem interface gráfica (baixo consumo de RAM), suporte oficial de pacotes Zabbix 7.0 LTS e longa duração (LTS). |
 | **Alertas** | **Discord ou Telegram (Webhook)** | Configuração rápida, demonstração visual imediata no telemóvel/PC durante a apresentação (sem precisar de servidor SMTP complexo). |
 | **Scripting** | **Bash + Python 3** | Scripts de simulação de falhas/carga (`stress-ng`, `iperf3`), backups e consulta à API JSON-RPC do Zabbix. |
@@ -26,34 +26,30 @@ Esta stack foi escolhida por ser **100% open-source** (sem limites trial de 30 d
 
 ---
 
-## 2. Arquitetura e Topologia da Rede Própria
+## 2. Arquitetura e Topologia da Rede Própria (GNS3 Server)
 
-Para criar uma rede genuína de autoria própria com valor pedagógico em Gestão de Redes, o laboratório usa **2 sub-redes** interligadas por um **Router Linux** (`router-gw`), permitindo testar routing, firewall e monitorização **SNMPv3** nas interfaces de rede.
+O projeto **`TP-GR-Network-Management-Lab`** está montado no **GNS3 Server** (`http://100.76.165.109:3080/`) com **2 sub-redes**, um router **Cisco IOU L3** (`R1-Core`), **2 switches Cisco IOU L2** (`SW1-Mgmt`, `SW2-Serv`) e **3 servidores Ubuntu QEMU** (`nms-server`, `srv-web`, `srv-db`).
 
 ```text
-                       [ Internet (NAT) ]
-                               │
-                        (enp0s3 - NAT)
-                      ┌────────┴────────┐
-                      │    router-gw    │  Ubuntu 24.04 (512 MB RAM)
-                      │  Routing + UFW  │  SNMPv3 (snmpd)
-                      │    + NAT        │
-                      └─┬─────────────┬─┘
-      (enp0s8 - intnet-mgmt)       (enp0s9 - intnet-srv)
-        10.10.10.1/24                 10.10.20.1/24
-              │                             │
-     ┌────────┴────────┐           ┌────────┴──────────────────┐
-     │   nms-server    │           │                           │
-     │  10.10.10.10    │    ┌──────┴──────┐             ┌──────┴──────┐
-     │  Zabbix 7.0 LTS │    │   srv-web   │             │   srv-db    │
-     │  PostgreSQL 16  │    │ 10.10.20.10 │             │ 10.10.20.20 │
-     │  Ansible Ctrl   │    │ Nginx + App │             │  MariaDB    │
-     │  (+ Host-Only   │    │ Zabbix Ag.2 │             │ Zabbix Ag.2 │
-     │  192.168.56.10) │    │   SNMPv3    │             │   SNMPv3    │
-     └─────────────────┘    └─────────────┘             └─────────────┘
-              │
-     [ Browser do Host ]
-     http://192.168.56.10/zabbix
+                        [ NAT-Internet ]
+                                │
+                          (e0/0 - DHCP)
+                      ┌─────────┴─────────┐
+                      │      R1-Core      │  Cisco IOU L3 (15.4.1T)
+                      │   Routing + NAT   │  SNMPv3 (authPriv SHA/AES)
+                      └─┬───────────────┬─┘
+             (e0/1: 10.10.10.1)    (e0/2: 10.10.20.1)
+                        │               │
+                 ┌──────┴──────┐ ┌──────┴──────┐
+                 │  SW1-Mgmt   │ │  SW2-Serv   │  Cisco IOU L2 (Iron)
+                 │ 10.10.10.2  │ │ 10.10.20.2  │  SNMPv3 (authPriv)
+                 └──────┬──────┘ └──┬───────┬──┘
+                        │           │       │
+                 ┌──────┴──────┐ ┌──┴────┐ ┌┴──────┐
+                 │ nms-server  │ │srv-web│ │srv-db │  Ubuntu QEMU
+                 │ 10.10.10.10 │ │.20.10 │ │.20.20 │  Zabbix 7.0 + Ansible
+                 │ Zabbix 7.0  │ │ Nginx │ │MariaDB│  Agent 2 + SNMPv3
+                 └─────────────┘ └───────┘ └───────┘
 ```
 
 ### Especificação das Máquinas Virtuais (Total: ~4.5 GB RAM)

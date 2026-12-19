@@ -7,10 +7,11 @@ Repositório do Trabalho Prático da unidade curricular de **Gestão de Redes (2
 - **Gonçalo** — branch [`goncalo`](../../tree/goncalo)
 
 ## Stack do Laboratório
+- **Plataforma / Hypervisor:** GNS3 Server v2.2.61 (`TP-GR-Network-Management-Lab`) — Cisco IOU L3/L2 + VMs Ubuntu QEMU
 - **NMS:** Zabbix 7.0 LTS (PostgreSQL 16 + Nginx + PHP-FPM)
 - **Automatização:** Ansible (playbooks idempotentes)
-- **Infraestrutura:** 4 VMs Ubuntu Server 24.04 LTS no VirtualBox (`router-gw`, `nms-server`, `srv-web`, `srv-db`) em 2 sub-redes (`10.10.10.0/24` e `10.10.20.0/24`)
-- **Monitorização:** Zabbix Agent 2, SNMPv3 (`authPriv` SHA/AES) e Agentless (ICMP/HTTP)
+- **Topologia:** `R1-Core`, `SW1-Mgmt`, `SW2-Serv`, `nms-server`, `srv-web`, `srv-db` em 2 sub-redes (`10.10.10.0/24` e `10.10.20.0/24`)
+- **Monitorização:** Zabbix Agent 2, SNMPv3 (`authPriv` SHA/AES) nos dispositivos Cisco + Linux, e Agentless (ICMP/HTTP)
 
 ## Estrutura do Repositório
 - [TP.pdf](TP.pdf) — Enunciado oficial do trabalho prático

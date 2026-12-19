@@ -23,18 +23,31 @@ A secção de **Problemas Encontrados e Soluções** servirá diretamente de bas
 - **Ferramenta de Gestão de Redes (NMS):** Zabbix 7.0 LTS (com PostgreSQL 16 + Nginx + PHP-FPM)
 - **Modos de Monitorização:** Zabbix Agent 2 (ativo/passivo), SNMPv3 (`authPriv`), Agentless (ICMP, HTTP Web Scenarios)
 - **Ferramenta de Automatização:** Ansible (nó de controlo instalado em `nms-server`)
-- **Hypervisor:** Oracle VirtualBox 7.x *(alternativa: VMware Workstation Pro / Proxmox VE)*
-- **Sistema Operativo das VMs:** Ubuntu Server 24.04 LTS (minimal, sem GUI)
-- **Topologia de Rede (2 sub-redes + router Linux):**
-  - Gestão (`intnet-mgmt`): `10.10.10.0/24` (`router-gw`: `.1`, `nms-server`: `.10`)
-  - Serviços (`intnet-srv`): `10.10.20.0/24` (`router-gw`: `.1`, `srv-web`: `.10`, `srv-db`: `.20`)
-  - Acesso Host-Only (`vboxnet0`): `192.168.56.10/24` em `nms-server` (acesso ao Zabbix Web UI)
+- **Hypervisor / Plataforma de Laboratório:** **GNS3 Server v2.2.61** (`http://100.76.165.109:3080/`, projeto `TP-GR-Network-Management-Lab`) com QEMU/KVM + Cisco IOU
+- **Dispositivos de Rede:** `R1-Core` (Cisco IOU L3 15.4.1T), `SW1-Mgmt` e `SW2-Serv` (Cisco IOU L2 Iron), todos com **SNMPv3 (`authPriv` SHA/AES)**
+- **Sistema Operativo das VMs Linux:** Ubuntu QEMU (`Ubuntu_Cloud`) para `nms-server`, `srv-web` e `srv-db`
+- **Topologia de Rede (2 sub-redes + router Cisco + 2 switches Cisco):**
+  - WAN: `NAT-Internet` ligado a `R1-Core` `e0/0` (DHCP + NAT overload)
+  - Gestão (`10.10.10.0/24`): `R1-Core` `.1`, `SW1-Mgmt` `.2`, `nms-server` `.10`
+  - Serviços (`10.10.20.0/24`): `R1-Core` `.1`, `SW2-Serv` `.2`, `srv-web` `.10`, `srv-db` `.20`
 - **Notificações / Alertas:** Webhook Discord ou Telegram
 - **Scripts Auxiliares:** `stress_test.sh` (Bash), `zabbix_api_report.py` (Python 3), `backup_zabbix.sh` (Bash)
 
 ---
 
 ## 3. Registo de Sessões de Trabalho
+
+### [2026-12-19] — Montagem da Topologia no GNS3 Server e Configuração Cisco IOU
+- **Autor:** Guilherme
+- **Branch:** `guilherme` / `main`
+- **Objetivo:** Migrar o laboratório para o GNS3 Server (`http://100.76.165.109:3080/`), criar o projeto `TP-GR-Network-Management-Lab` com equipamentos Cisco reais e configurar routing, NAT e SNMPv3.
+- **O que foi feito:**
+  - Criado o projeto `TP-GR-Network-Management-Lab` no GNS3 Server v2.2.61 via API REST.
+  - Adicionados e interligados os nós: `NAT-Internet`, `R1-Core` (Cisco IOU L3), `SW1-Mgmt` e `SW2-Serv` (Cisco IOU L2), `nms-server` (2 GB RAM / 2 vCPU), `srv-web` (1 GB RAM) e `srv-db` (1 GB RAM), com caixas visuais de sub-redes.
+  - Configurados `R1-Core`, `SW1-Mgmt` e `SW2-Serv` (IPs, NAT overload, SVI de gestão e **SNMPv3 `authPriv` SHA/AES**) e guardadas as configurações em `network/cisco/`.
+  - Atualizado `ansible/inventory.ini`, `network/README.md` e `README.md` para refletir o GNS3 Server.
+- **Próximos passos:**
+  - Arrancar `nms-server`, `srv-web` e `srv-db` no GNS3, aplicar IPs estáticos + chaves SSH, duplicar projeto como ponto de restauro base e correr `ansible-playbook playbooks/site.yml`.
 
 ### [2026-12-19] — Criação das Configurações de Rede, Playbooks Ansible e Scripts Auxiliares
 - **Autor:** Guilherme

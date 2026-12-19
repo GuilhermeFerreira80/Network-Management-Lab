@@ -9,8 +9,10 @@ lab_domain: "grlab.local"
 
 # Mapeamento /etc/hosts para resolução interna consistente
 lab_hosts:
-  - { ip: "10.10.10.1",  name: "router-gw" }
+  - { ip: "10.10.10.1",  name: "r1-core" }
+  - { ip: "10.10.10.2",  name: "sw1-mgmt" }
   - { ip: "10.10.10.10", name: "nms-server" }
+  - { ip: "10.10.20.2",  name: "sw2-serv" }
   - { ip: "10.10.20.10", name: "srv-web" }
   - { ip: "10.10.20.20", name: "srv-db" }
 
