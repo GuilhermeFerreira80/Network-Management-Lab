@@ -11,9 +11,9 @@ A secção de **Problemas Encontrados e Soluções** servirá diretamente de bas
 |---|---|---|---|
 | Setup do Repositório & Branches | Concluído | Guilherme | Repo ligado ao GitHub com branches `main`, `guilherme` e `goncalo` |
 | Planeamento e Arquitetura | Concluído | Guilherme & Gonçalo | Stack definida: Zabbix 7.0 LTS + Ansible + VirtualBox + 4 VMs Ubuntu 24.04 |
-| Sprint 1 — Infraestrutura e Rede (4 VMs) | Em curso | Guilherme & Gonçalo | Ficheiros Netplan e `router-setup.sh` criados; falta aplicar nas VMs VirtualBox |
-| Sprint 2 — Zabbix 7.0 LTS & Monitorização | Pendente | Guilherme & Gonçalo | Server, Agent 2, SNMPv3, dashboards, alertas e auto-remediação |
-| Sprint 3 — Automatização Ansible & Scripts | Em curso | Guilherme & Gonçalo | Playbooks Ansible e scripts criados; falta validar no laboratório |
+| Sprint 1 — Infraestrutura e Rede (4 VMs) | Concluído | Guilherme & Gonçalo | Projeto `TP-GR-Network-Management-Lab` no GNS3 Server: `R1-Core`, `SW1-Mgmt`, `SW2-Serv` + 3 VMs Ubuntu 24.04 |
+| Sprint 2 — Zabbix 7.0 LTS & Monitorização | Em curso | Guilherme & Gonçalo | Zabbix 7.0 LTS, Agent 2 e SNMPv3 (5/5 alvos) operacionais; falta configurar dashboards/alertas na Web UI |
+| Sprint 3 — Automatização Ansible & Scripts | Concluído | Guilherme & Gonçalo | `site.yml` validado (`failed=0`, `nms-server` idempotente `changed=0`) + scripts prontos |
 | Sprint 4 — Relatório LaTeX & Demonstração | Pendente | Guilherme & Gonçalo | Escrita impessoal no Overleaf + ensaio da demo |
 
 ---
@@ -108,4 +108,7 @@ Registar aqui todos os erros, bloqueios de rede, problemas de permissões, falha
 
 | ID | Data | Fase / Componente | Problema Encontrado | Causa | Solução Aplicada |
 |---|---|---|---|---|---|
-| P01 | *AAAA-MM-DD* | *Ex.: Rede / SNMP / Ansible* | *Descrição breve do erro ou sintoma* | *Causa raiz identificada* | *Como foi resolvido (comandos/configuração)* |
+| P01 | 2026-12-19 | Sprint 1 / GNS3 QEMU | Consola Telnet em branco nas VMs Ubuntu originais (`Ubuntu_Cloud`) | Disco `GNS3_2026-disk1.vdi` não tinha consola série (`ttyS0`) ativa | Criado template `Ubuntu-24.04-LTS-Cloud` com imagem oficial Ubuntu 24.04 Cloud e ISO `cloud-init` (`lab-cloud-init.iso`) |
+| P02 | 2026-12-19 | Sprint 3 / Disco VMs | Erro `No space left on device` ao instalar Ansible e pacotes base | Imagem Ubuntu Cloud tem disco virtual inicial de 3.5 GB | Expandido o disco virtual `hda` (+12 GB -> 14 GB) via API GNS3 (`resize_disk`); `cloud-init`/`growpart` expandiu `/` automaticamente no arranque |
+| P03 | 2026-12-19 | Sprint 3 / Ansible UFW | Playbook `01_base_network.yml` bloqueava na ativação do UFW via `shell` | `ufw --force enable` em tarefa shell interferia com a sessão SSH ativa | Substituído pelo módulo nativo `community.general.ufw` (`state: enabled`) após permitir a porta `22/tcp` |
+| P04 | 2026-12-19 | Sprint 2 / SNMPv3 Cisco | `snmpget` de `nms-server` (`10.10.10.10`) para `SW2-Serv` (`10.10.20.2`) dava *Timeout* | Cisco IOU L2 tem `ip routing` ativo por omissão, ignorando `ip default-gateway` em tráfego entre sub-redes | Adicionado `no ip routing` em `SW2-Serv` (mantendo `ip default-gateway 10.10.20.1`) e gravado com `write memory` |
