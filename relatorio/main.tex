@@ -62,6 +62,14 @@
 \newacronym{vm}{VM}{Virtual Machine}
 \newacronym{yaml}{YAML}{YAML Ain't Markup Language}
 
+% Página em branco limpa (sem cabeçalho nem numeração) entre capítulos
+\newcommand{\paginabranco}{%
+    \clearpage
+    \thispagestyle{empty}
+    \null
+    \clearpage
+}
+
 % Cabeçalhos e rodapés
 \pagestyle{fancy}
 \fancyhf{}
@@ -134,6 +142,7 @@ Este trabalho prático teve como objetivos principais:
 \section{Estrutura do Relatório}
 O documento encontra-se organizado em oito capítulos: o Capítulo 2 apresenta a fundamentação teórica e a justificação das ferramentas escolhidas; o Capítulo 3 detalha a arquitetura e configuração da rede no \gls{gns3}; o Capítulo 4 descreve o processo de instalação, configuração e funcionamento interno do Zabbix 7.0 \gls{lts}; o Capítulo 5 aborda a automatização com Ansible e scripts; o Capítulo 6 apresenta os testes realizados e resultados obtidos; o Capítulo 7 sistematiza os problemas encontrados e respetivas soluções; e o Capítulo 8 apresenta a análise crítica, relevância da ferramenta e conclusões finais.
 
+\paginabranco
 % =============================================================================
 % CAPÍTULO 2 — FUNDAMENTAÇÃO E ESCOLHA DAS FERRAMENTAS
 % =============================================================================
@@ -154,6 +163,7 @@ A partir do levantamento de ferramentas de referência (incluindo o catálogo SL
 \section{Seleção da Ferramenta de Automatização}
 Para a automatização da instalação e configuração foi selecionado o \textbf{Ansible} \cite{ansible_docs}. Por operar sem agentes (\textit{agentless}) sobre \gls{ssh} e utilizar ficheiros declarativos em \gls{yaml}, o Ansible garante reprodutibilidade e idempotência, reduzindo erros manuais durante a replicação do ambiente.
 
+\paginabranco
 % =============================================================================
 % CAPÍTULO 3 — ARQUITETURA E CONFIGURAÇÃO DA REDE
 % =============================================================================
@@ -201,6 +211,7 @@ Nos dispositivos Cisco \gls{iou} foram configuradas as interfaces de encaminhame
 
 Nas máquinas virtuais Ubuntu 24.04 \gls{lts}, o arranque inicial foi padronizado através de uma imagem \textit{cloud-init} (\texttt{lab-cloud-init.iso}) que cria o utilizador administrativo \texttt{labadmin}, ativa \gls{ssh} e expande automaticamente a partição raiz. Posteriormente, foram aplicados ficheiros Netplan estáticos e distribuídas chaves \gls{ssh} Ed25519 a partir de \texttt{nms-server}.
 
+\paginabranco
 % =============================================================================
 % CAPÍTULO 4 — INSTALAÇÃO, CONFIGURAÇÃO E FUNCIONAMENTO DO ZABBIX
 % =============================================================================
@@ -225,6 +236,7 @@ Para explorar as capacidades da ferramenta foram configurados três mecanismos c
 \section{Alertas, Dashboards e Auto-Remediação}
 Foram configurados dashboards com indicadores de disponibilidade, tráfego das interfaces do \texttt{R1-Core} e utilização de recursos dos servidores. Adicionalmente, preparou-se a diretiva \texttt{AllowKey=system.run[sudo systemctl restart nginx]} no agente de \texttt{srv-web}, permitindo ao Zabbix executar ações automáticas de recuperação perante a indisponibilidade do serviço Web.
 
+\paginabranco
 % =============================================================================
 % CAPÍTULO 5 — AUTOMATIZAÇÃO COM ANSIBLE E SCRIPTS
 % =============================================================================
@@ -250,6 +262,7 @@ Para complementar o laboratório foram criados três scripts em \texttt{scripts/
     \item \texttt{backup\_zabbix.sh} (Bash): realiza cópias de segurança comprimidas da base de dados PostgreSQL (\texttt{pg\_dump}) e de \texttt{/etc/zabbix} com política de retenção automática.
 \end{itemize}
 
+\paginabranco
 % =============================================================================
 % CAPÍTULO 6 — TESTES E RESULTADOS
 % =============================================================================
@@ -292,6 +305,7 @@ As Figuras~\ref{fig:zbx_dashboard}, \ref{fig:zbx_hosts}, \ref{fig:zbx_r1} e \ref
     \label{fig:zbx_web}
 \end{figure}
 
+\paginabranco
 % =============================================================================
 % CAPÍTULO 7 — PROBLEMAS ENCONTRADOS E SOLUÇÕES
 % =============================================================================
@@ -319,6 +333,7 @@ P04 & \textit{Timeout} em consultas \gls{snmp}v3 a \texttt{SW2-Serv} (\texttt{10
 \bottomrule
 \end{longtable}
 
+\paginabranco
 % =============================================================================
 % CAPÍTULO 8 — RELEVÂNCIA, ANÁLISE CRÍTICA E CONCLUSÃO
 % =============================================================================
